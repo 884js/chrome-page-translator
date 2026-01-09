@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ページ翻訳 - 設定</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f5;
+      color: #333;
+      line-height: 1.6;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-bottom: 24px;
+      color: #1976d2;
+    }
+
+    h2 {
+      font-size: 18px;
+      margin: 24px 0 16px;
+      color: #333;
+      border-bottom: 2px solid #e0e0e0;
+      padding-bottom: 8px;
+    }
+
+    .section {
+      background: white;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .list {
+      list-style: none;
+    }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .list-item:last-child {
+      border-bottom: none;
+    }
+
+    .list-item-text {
+      font-size: 14px;
+      word-break: break-all;
+      flex: 1;
+      margin-right: 12px;
+    }
+
+    .delete-btn {
+      background: #f44336;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .delete-btn:hover {
+      background: #d32f2f;
+    }
+
+    .empty-message {
+      color: #666;
+      font-size: 14px;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .info {
+      background: #e3f2fd;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 24px;
+      font-size: 14px;
+      color: #1565c0;
+    }
+
+    .info p {
+      margin-bottom: 8px;
+    }
+
+    .info p:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 8px;
+      color: #333;
+    }
+
+    .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 14px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      background: white;
+      cursor: pointer;
+    }
+
+    .form-group select:focus {
+      outline: none;
+      border-color: #1976d2;
+      box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
+    }
+
+    .save-btn {
+      background: #1976d2;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 24px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 8px;
+    }
+
+    .save-btn:hover {
+      background: #1565c0;
+    }
+
+    .save-btn:disabled {
+      background: #bdbdbd;
+      cursor: not-allowed;
+    }
+
+    .status-message {
+      display: inline-block;
+      margin-left: 12px;
+      font-size: 14px;
+      color: #4caf50;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>ページ翻訳 設定</h1>
+
+    <div class="info">
+      <p><strong>使い方:</strong></p>
+      <p>ページ上で右クリック→「ページを翻訳」で翻訳されます。</p>
+      <p>「このサイトを除外」で翻訳対象から外すことができます。</p>
+    </div>
+
+    <h2>翻訳言語の設定</h2>
+    <div class="section">
+      <div class="form-group">
+        <label for="source-language">翻訳元言語</label>
+        <select id="source-language">
+          <option value="en">English</option>
+          <option value="zh">中文</option>
+          <option value="ko">한국어</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="es">Español</option>
+          <option value="pt">Português</option>
+          <option value="ru">Русский</option>
+          <option value="ar">العربية</option>
+          <option value="it">Italiano</option>
+          <option value="nl">Nederlands</option>
+          <option value="vi">Tiếng Việt</option>
+          <option value="th">ไทย</option>
+          <option value="id">Bahasa Indonesia</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="target-language">翻訳先言語</label>
+        <select id="target-language">
+          <option value="ja">日本語</option>
+          <option value="en">English</option>
+          <option value="zh">中文</option>
+          <option value="ko">한국어</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="es">Español</option>
+          <option value="pt">Português</option>
+          <option value="ru">Русский</option>
+          <option value="ar">العربية</option>
+          <option value="it">Italiano</option>
+          <option value="nl">Nederlands</option>
+          <option value="vi">Tiếng Việt</option>
+          <option value="th">ไทย</option>
+          <option value="id">Bahasa Indonesia</option>
+        </select>
+      </div>
+      <button id="save-language-btn" class="save-btn">保存</button>
+      <span id="language-status" class="status-message"></span>
+    </div>
+
+    <h2>自動翻訳サイト</h2>
+    <div class="section">
+      <ul id="auto-translate-list" class="list">
+        <li class="empty-message">読み込み中...</li>
+      </ul>
+    </div>
+
+    <h2>除外されたサイト</h2>
+    <div class="section">
+      <ul id="origins-list" class="list">
+        <li class="empty-message">読み込み中...</li>
+      </ul>
+    </div>
+
+    <h2>除外されたページ</h2>
+    <div class="section">
+      <ul id="urls-list" class="list">
+        <li class="empty-message">読み込み中...</li>
+      </ul>
+    </div>
+  </div>
+
+  <script type="module" src="./options.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "translate-chrome",
+  "version": "1.0.0",
+  "description": "Chrome内蔵Translator APIを使用したページ翻訳拡張",
+  "type": "module",
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "vite build",
+    "test": "vitest",
+    "test:run": "vitest run"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.270",
+    "typescript": "^5.3.3",
+    "vite": "^5.4.2",
+    "vitest": "^2.0.5",
+    "jsdom": "^24.1.0"
+  }
+}

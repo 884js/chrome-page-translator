@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "ページ翻訳",
+  "version": "1.0.0",
+  "description": "Chrome内蔵のTranslator APIを使用してWebページを日本語に翻訳します",
+  "permissions": ["storage", "contextMenus"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["contentScript.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options/options.html"
+}
