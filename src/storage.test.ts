@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { ExclusionStorage } from './storage';
+import { ExclusionStorage, AutoTranslateStorage } from './storage';
 
 // chrome.storage.local のモック
 const mockStorage: { [key: string]: unknown } = {};
@@ -153,6 +153,71 @@ describe('ExclusionStorage', () => {
     it('空の場合は空配列を返す', async () => {
       expect(await storage.getExcludedUrls()).toEqual([]);
       expect(await storage.getExcludedOrigins()).toEqual([]);
+    });
+  });
+});
+
+describe('AutoTranslateStorage', () => {
+  let storage: AutoTranslateStorage;
+
+  beforeEach(() => {
+    // モックストレージをクリア
+    Object.keys(mockStorage).forEach(key => delete mockStorage[key]);
+    storage = new AutoTranslateStorage();
+  });
+
+  describe('addOrigin', () => {
+    it('オリジンを自動翻訳リストに追加できる', async () => {
+      await storage.addOrigin('https://example.com');
+
+      const origins = await storage.getOrigins();
+      expect(origins).toContain('https://example.com');
+    });
+
+    it('同じオリジンを重複して追加しない', async () => {
+      await storage.addOrigin('https://example.com');
+      await storage.addOrigin('https://example.com');
+
+      const origins = await storage.getOrigins();
+      expect(origins.length).toBe(1);
+    });
+  });
+
+  describe('isAutoTranslate', () => {
+    it('登録されたオリジンのURLに対してtrueを返す', async () => {
+      await storage.addOrigin('https://example.com');
+
+      expect(await storage.isAutoTranslate('https://example.com/page')).toBe(true);
+      expect(await storage.isAutoTranslate('https://example.com/deep/path')).toBe(true);
+    });
+
+    it('登録されていないオリジンのURLに対してfalseを返す', async () => {
+      await storage.addOrigin('https://example.com');
+
+      expect(await storage.isAutoTranslate('https://other.com/page')).toBe(false);
+    });
+
+    it('SPA遷移時の新しいパスでもオリジンが同じならtrueを返す', async () => {
+      await storage.addOrigin('https://example.com');
+
+      // 初回訪問
+      expect(await storage.isAutoTranslate('https://example.com/')).toBe(true);
+      // SPA遷移後の新しいページ
+      expect(await storage.isAutoTranslate('https://example.com/new-page')).toBe(true);
+      expect(await storage.isAutoTranslate('https://example.com/another/page')).toBe(true);
+    });
+
+    it('空のストレージではfalseを返す', async () => {
+      expect(await storage.isAutoTranslate('https://example.com/page')).toBe(false);
+    });
+  });
+
+  describe('removeOrigin', () => {
+    it('オリジンを自動翻訳リストから削除できる', async () => {
+      await storage.addOrigin('https://example.com');
+      await storage.removeOrigin('https://example.com');
+
+      expect(await storage.isAutoTranslate('https://example.com/page')).toBe(false);
     });
   });
 });

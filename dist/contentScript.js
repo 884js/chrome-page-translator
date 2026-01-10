@@ -1254,8 +1254,9 @@ function setupSPASupport() {
   const urlObserver = new MutationObserver(async () => {
     if (location.href !== currentUrl) {
       const newUrl = location.href;
-      const shouldAutoTranslate = translatedUrls.has(newUrl);
-      console.log("[Translate Extension] URL changed:", currentUrl, "->", newUrl, "autoTranslate:", shouldAutoTranslate);
+      const isAutoTranslateSite = await autoTranslateStorage.isAutoTranslate(newUrl);
+      const shouldAutoTranslate = translatedUrls.has(newUrl) || isAutoTranslateSite;
+      console.log("[Translate Extension] URL changed:", currentUrl, "->", newUrl, "autoTranslate:", shouldAutoTranslate, "isAutoTranslateSite:", isAutoTranslateSite);
       currentUrl = newUrl;
       isNavigating = true;
       manager?.restore();
