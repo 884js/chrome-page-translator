@@ -109,6 +109,24 @@ export class TranslationManager {
   }
 
   /**
+   * ターゲット言語の文字を含むかチェック（API不要のフォールバック）
+   */
+  private containsTargetLanguageChars(text: string, targetLang: string): boolean {
+    const patterns: Record<string, RegExp> = {
+      'ja': /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/, // ひらがな・カタカナ・漢字
+      'ko': /[\uAC00-\uD7AF\u1100-\u11FF]/,              // ハングル
+      'zh': /[\u4E00-\u9FFF]/,                           // 漢字（中国語）
+      'ar': /[\u0600-\u06FF]/,                           // アラビア語
+      'he': /[\u0590-\u05FF]/,                           // ヘブライ語
+      'th': /[\u0E00-\u0E7F]/,                           // タイ語
+      'ru': /[\u0400-\u04FF]/,                           // キリル文字（ロシア語等）
+    };
+
+    const pattern = patterns[targetLang];
+    return pattern ? pattern.test(text) : false;
+  }
+
+  /**
    * バッチ内のテキストノードを個別に翻訳
    */
   private async translateBatch(nodes: Text[]): Promise<void> {
@@ -121,7 +139,20 @@ export class TranslationManager {
       }
 
       try {
-        // 個別に翻訳
+        const targetLanguage = this.translator.getTargetLanguage();
+
+        // Stage 1: 文字パターンによる判定（API不要）
+        if (this.containsTargetLanguageChars(originalText, targetLanguage)) {
+          continue;
+        }
+
+        // Stage 2: 言語検出APIによる判定（利用可能な場合）
+        const detectedLanguage = await this.translator.detectLanguage(originalText);
+        if (detectedLanguage && detectedLanguage === targetLanguage) {
+          continue;
+        }
+
+        // Stage 3: 翻訳を実行
         const translated = await this.translator.translate(originalText);
 
         // 原文を保存
@@ -248,6 +279,20 @@ export class TranslationManager {
       }
 
       try {
+        const targetLanguage = this.translator.getTargetLanguage();
+
+        // Stage 1: 文字パターンによる判定（API不要）
+        if (this.containsTargetLanguageChars(originalText, targetLanguage)) {
+          continue;
+        }
+
+        // Stage 2: 言語検出APIによる判定（利用可能な場合）
+        const detectedLanguage = await this.translator.detectLanguage(originalText);
+        if (detectedLanguage && detectedLanguage === targetLanguage) {
+          continue;
+        }
+
+        // Stage 3: 翻訳を実行
         const translated = await this.translator.translate(originalText);
         this.originalTexts.set(node, originalText);
         this.wrapTextNode(node, originalText, translated);

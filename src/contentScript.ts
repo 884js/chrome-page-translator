@@ -267,6 +267,14 @@ async function main(): Promise<void> {
       return;
     }
 
+    // ページ言語チェック: targetLanguageと同じ場合はスキップ
+    const pageLang = document.documentElement.lang?.split('-')[0];
+    const settings = await languageSettingsStorage.get();
+    if (pageLang && pageLang === settings.targetLanguage) {
+      console.log(`[Translate Extension] Page is already in ${pageLang}, skipping initialization`);
+      return;
+    }
+
     // UI初期化
     ui = new TranslateUI();
     ui.mount(document.body);

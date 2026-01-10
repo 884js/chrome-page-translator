@@ -195,9 +195,13 @@ class TranslatorWrapper {
             });
           } : void 0
         });
+        console.log("[Translate Extension] LanguageDetector initialized successfully");
       } catch {
         this.detector = null;
+        console.log("[Translate Extension] LanguageDetector not available, using character-based fallback");
       }
+    } else {
+      console.log("[Translate Extension] LanguageDetector API not found, using character-based fallback");
     }
     this.translator = await window.Translator.create({
       sourceLanguage,
@@ -338,6 +342,12 @@ class TranslatorWrapper {
    */
   isInitialized() {
     return this.translator !== null;
+  }
+  /**
+   * 現在のターゲット言語を取得
+   */
+  getTargetLanguage() {
+    return this.targetLanguage;
   }
 }
 const translatorWrapper = new TranslatorWrapper();
@@ -603,6 +613,29 @@ class TranslationManager {
     return batches;
   }
   /**
+   * ターゲット言語の文字を含むかチェック（API不要のフォールバック）
+   */
+  containsTargetLanguageChars(text, targetLang) {
+    const patterns = {
+      "ja": /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/,
+      // ひらがな・カタカナ・漢字
+      "ko": /[\uAC00-\uD7AF\u1100-\u11FF]/,
+      // ハングル
+      "zh": /[\u4E00-\u9FFF]/,
+      // 漢字（中国語）
+      "ar": /[\u0600-\u06FF]/,
+      // アラビア語
+      "he": /[\u0590-\u05FF]/,
+      // ヘブライ語
+      "th": /[\u0E00-\u0E7F]/,
+      // タイ語
+      "ru": /[\u0400-\u04FF]/
+      // キリル文字（ロシア語等）
+    };
+    const pattern = patterns[targetLang];
+    return pattern ? pattern.test(text) : false;
+  }
+  /**
    * バッチ内のテキストノードを個別に翻訳
    */
   async translateBatch(nodes) {
@@ -612,6 +645,14 @@ class TranslationManager {
         continue;
       }
       try {
+        const targetLanguage = this.translator.getTargetLanguage();
+        if (this.containsTargetLanguageChars(originalText, targetLanguage)) {
+          continue;
+        }
+        const detectedLanguage = await this.translator.detectLanguage(originalText);
+        if (detectedLanguage && detectedLanguage === targetLanguage) {
+          continue;
+        }
         const translated = await this.translator.translate(originalText);
         this.originalTexts.set(node, originalText);
         this.wrapTextNode(node, originalText, translated);
@@ -706,6 +747,14 @@ class TranslationManager {
         continue;
       }
       try {
+        const targetLanguage = this.translator.getTargetLanguage();
+        if (this.containsTargetLanguageChars(originalText, targetLanguage)) {
+          continue;
+        }
+        const detectedLanguage = await this.translator.detectLanguage(originalText);
+        if (detectedLanguage && detectedLanguage === targetLanguage) {
+          continue;
+        }
         const translated = await this.translator.translate(originalText);
         this.originalTexts.set(node, originalText);
         this.wrapTextNode(node, originalText, translated);
@@ -1260,6 +1309,12 @@ async function main() {
     const availability = await translatorWrapper.checkAvailability();
     if (availability === "unavailable") {
       console.log("[Translate Extension] Translator API is not available");
+      return;
+    }
+    const pageLang = document.documentElement.lang?.split("-")[0];
+    const settings = await languageSettingsStorage.get();
+    if (pageLang && pageLang === settings.targetLanguage) {
+      console.log(`[Translate Extension] Page is already in ${pageLang}, skipping initialization`);
       return;
     }
     ui = new TranslateUI();

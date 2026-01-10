@@ -89,10 +89,14 @@ export class TranslatorWrapper {
               }
             : undefined,
         });
+        console.log('[Translate Extension] LanguageDetector initialized successfully');
       } catch {
         // 言語検出器が使えなくても続行
         this.detector = null;
+        console.log('[Translate Extension] LanguageDetector not available, using character-based fallback');
       }
+    } else {
+      console.log('[Translate Extension] LanguageDetector API not found, using character-based fallback');
     }
 
     // 翻訳器を初期化
@@ -281,6 +285,13 @@ export class TranslatorWrapper {
    */
   isInitialized(): boolean {
     return this.translator !== null;
+  }
+
+  /**
+   * 現在のターゲット言語を取得
+   */
+  getTargetLanguage(): string {
+    return this.targetLanguage;
   }
 }
 

@@ -3,13 +3,14 @@ import { TranslationManager } from './translationManager';
 import type { TranslatorWrapper } from './translator';
 
 // TranslatorWrapper のモック
-function createMockTranslator(): TranslatorWrapper {
+function createMockTranslator() {
   return {
     checkAvailability: vi.fn().mockResolvedValue('available'),
     checkDetectorAvailability: vi.fn().mockResolvedValue('available'),
     initialize: vi.fn().mockResolvedValue(undefined),
     detectLanguage: vi.fn().mockResolvedValue('en'),
     setSourceLanguage: vi.fn().mockResolvedValue(true),
+    setTargetLanguage: vi.fn().mockResolvedValue(true),
     translate: vi.fn().mockImplementation((text: string) => {
       // 簡易的な翻訳モック（実際の翻訳をシミュレート）
       const translations: Record<string, string> = {
@@ -21,17 +22,23 @@ function createMockTranslator(): TranslatorWrapper {
     }),
     destroy: vi.fn(),
     isInitialized: vi.fn().mockReturnValue(true),
-  } as unknown as TranslatorWrapper;
+    getTargetLanguage: vi.fn().mockReturnValue('ja'),
+  };
 }
 
 describe('TranslationManager', () => {
   let manager: TranslationManager;
-  let mockTranslator: TranslatorWrapper;
+  let mockTranslator: ReturnType<typeof createMockTranslator>;
 
   beforeEach(() => {
     document.body.innerHTML = '';
     mockTranslator = createMockTranslator();
-    manager = new TranslationManager(mockTranslator);
+    manager = new TranslationManager(mockTranslator as unknown as TranslatorWrapper);
+  });
+
+  afterEach(() => {
+    // MutationObserverが残らないようにdestroy
+    manager.destroy();
   });
 
   describe('translatePage', () => {
@@ -314,6 +321,163 @@ describe('TranslationManager', () => {
       const span = document.querySelector('p span.translate-ext-translated') as HTMLElement;
       expect(span).not.toBeNull();
       expect(span?.style.display).toBe('contents');
+    });
+  });
+
+  describe('言語判定によるスキップ', () => {
+    it('targetLanguageと同じ言語のテキストは翻訳をスキップする', async () => {
+      // このテスト専用のモックとマネージャを作成
+      const localMock = createMockTranslator();
+      localMock.detectLanguage.mockImplementation(() => Promise.resolve('ja'));
+      localMock.getTargetLanguage.mockReturnValue('ja');
+      const localManager = new TranslationManager(localMock as unknown as TranslatorWrapper);
+
+      document.body.innerHTML = '<p>こんにちは</p>';
+
+      await localManager.translatePage();
+
+      // translate が呼ばれないことを確認
+      expect(localMock.translate).not.toHaveBeenCalled();
+      // テキストが変更されないことを確認
+      expect(document.querySelector('p')?.textContent).toBe('こんにちは');
+    });
+
+    it('targetLanguageと異なる言語のテキストは翻訳される', async () => {
+      const localMock = createMockTranslator();
+      localMock.detectLanguage.mockImplementation(() => Promise.resolve('en'));
+      localMock.getTargetLanguage.mockReturnValue('ja');
+      const localManager = new TranslationManager(localMock as unknown as TranslatorWrapper);
+
+      document.body.innerHTML = '<p>Hello</p>';
+
+      await localManager.translatePage();
+
+      expect(localMock.translate).toHaveBeenCalledWith('Hello');
+      expect(document.querySelector('p')?.textContent).toBe('こんにちは');
+    });
+
+    it('言語検出できない場合でも英語テキストは翻訳される', async () => {
+      const localMock = createMockTranslator();
+      localMock.detectLanguage.mockImplementation(() => Promise.resolve(null));
+      localMock.getTargetLanguage.mockReturnValue('ja');
+      const localManager = new TranslationManager(localMock as unknown as TranslatorWrapper);
+
+      document.body.innerHTML = '<p>Hello</p>';
+
+      await localManager.translatePage();
+
+      // 英語テキストは翻訳される（日本語文字を含まないため）
+      expect(localMock.translate).toHaveBeenCalledWith('Hello');
+      expect(document.querySelector('p')?.textContent).toBe('こんにちは');
+    });
+
+    it('日本語文字を含むテキストはAPI不要でスキップされる', async () => {
+      const localMock = createMockTranslator();
+      localMock.detectLanguage.mockImplementation(() => Promise.resolve(null)); // API利用不可
+      localMock.getTargetLanguage.mockReturnValue('ja');
+      const localManager = new TranslationManager(localMock as unknown as TranslatorWrapper);
+
+      document.body.innerHTML = '<p>こんにちは</p>';
+
+      await localManager.translatePage();
+
+      // 日本語文字を含むのでスキップ（APIに依存しない）
+      expect(localMock.translate).not.toHaveBeenCalled();
+      expect(document.querySelector('p')?.textContent).toBe('こんにちは');
+    });
+
+    it('韓国語文字を含むテキストはAPI不要でスキップされる', async () => {
+      const localMock = createMockTranslator();
+      localMock.detectLanguage.mockImplementation(() => Promise.resolve(null));
+      localMock.getTargetLanguage.mockReturnValue('ko');
+      const localManager = new TranslationManager(localMock as unknown as TranslatorWrapper);
+
+      document.body.innerHTML = '<p>안녕하세요</p>';
+
+      await localManager.translatePage();
+
+      expect(localMock.translate).not.toHaveBeenCalled();
+    });
+
+    it('キリル文字を含むテキストはtarget=ruでスキップされる', async () => {
+      const localMock = createMockTranslator();
+      localMock.detectLanguage.mockImplementation(() => Promise.resolve(null));
+      localMock.getTargetLanguage.mockReturnValue('ru');
+      const localManager = new TranslationManager(localMock as unknown as TranslatorWrapper);
+
+      document.body.innerHTML = '<p>Привет</p>';
+
+      await localManager.translatePage();
+
+      expect(localMock.translate).not.toHaveBeenCalled();
+    });
+
+    it('英語と日本語が混在する場合、日本語のみスキップされる', async () => {
+      const localMock = createMockTranslator();
+      let callCount = 0;
+      localMock.detectLanguage.mockImplementation(() => {
+        callCount++;
+        return Promise.resolve(callCount === 1 ? 'en' : 'ja');
+      });
+      localMock.getTargetLanguage.mockReturnValue('ja');
+      const localManager = new TranslationManager(localMock as unknown as TranslatorWrapper);
+
+      document.body.innerHTML = '<p>Hello</p><p>こんにちは</p>';
+
+      await localManager.translatePage();
+
+      // translate は1回だけ呼ばれる（Hello のみ）
+      expect(localMock.translate).toHaveBeenCalledTimes(1);
+      expect(localMock.translate).toHaveBeenCalledWith('Hello');
+
+      const paragraphs = document.querySelectorAll('p');
+      expect(paragraphs[0].textContent).toBe('こんにちは'); // 翻訳された
+      expect(paragraphs[1].textContent).toBe('こんにちは'); // スキップ（元のまま）
+    });
+
+    it('スキップされたノードはtranslatedNodesに追加されない（restoreに影響しない）', async () => {
+      const localMock = createMockTranslator();
+      localMock.detectLanguage.mockImplementation(() => Promise.resolve('ja'));
+      localMock.getTargetLanguage.mockReturnValue('ja');
+      const localManager = new TranslationManager(localMock as unknown as TranslatorWrapper);
+
+      document.body.innerHTML = '<p>こんにちは</p>';
+
+      await localManager.translatePage();
+
+      // restore してもテキストは変わらない（スキップされたノードは影響を受けない）
+      localManager.restore();
+      expect(document.querySelector('p')?.textContent).toBe('こんにちは');
+    });
+
+    it('新規追加コンテンツでもtargetLanguageと同じ言語はスキップされる', async () => {
+      const localMock = createMockTranslator();
+      let returnJa = false;
+      localMock.detectLanguage.mockImplementation(() =>
+        Promise.resolve(returnJa ? 'ja' : 'en')
+      );
+      localMock.getTargetLanguage.mockReturnValue('ja');
+      const localManager = new TranslationManager(localMock as unknown as TranslatorWrapper);
+
+      document.body.innerHTML = '<p>Hello</p>';
+
+      await localManager.translatePage();
+      localManager.startWatching();
+
+      const callCountBefore = localMock.translate.mock.calls.length;
+
+      // 新しいノードを追加（日本語）- detectLanguage が 'ja' を返すように変更
+      returnJa = true;
+      const newP = document.createElement('p');
+      newP.textContent = '新しいテキスト';
+      document.body.appendChild(newP);
+
+      // MutationObserverはマイクロタスクで実行されるため待機
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      // 日本語テキストは翻訳されない
+      expect(localMock.translate.mock.calls.length).toBe(callCountBefore);
+      expect(newP.textContent).toBe('新しいテキスト');
     });
   });
 });
